@@ -86,21 +86,154 @@ docker-compose down -v
 
 ## 📝 Exemplos de Uso
 
-### Conectar via Node.js
+### Node.js
+
 ```javascript
 const { Kafka } = require('kafkajs');
+
 const kafka = new Kafka({
   clientId: 'my-app',
   brokers: ['localhost:9092']
 });
+
+const producer = kafka.producer();
+const consumer = kafka.consumer({ groupId: 'my-group' });
+
+async function main() {
+  // Producer
+  await producer.connect();
+  await producer.send({
+    topic: 'meu-topico',
+    messages: [
+      { value: JSON.stringify({ key: 'valor', timestamp: Date.now() }) }
+    ]
+  });
+  console.log('Mensagem enviada');
+  
+  // Consumer
+  await consumer.connect();
+  await consumer.subscribe({ topic: 'meu-topico', fromBeginning: true });
+  
+  await consumer.run({
+    eachMessage: async ({ topic, partition, message }) => {
+      console.log({
+        topic,
+        partition,
+        offset: message.offset,
+        value: message.value.toString()
+      });
+    }
+  });
+}
+
+main().catch(console.error);
 ```
 
-### Conectar via Python
+### Next.js (API Route)
+
+```javascript
+// pages/api/kafka.js ou app/api/kafka/route.js
+import { Kafka } from 'kafkajs';
+
+const kafka = new Kafka({
+  clientId: 'nextjs-app',
+  brokers: [process.env.KAFKA_BROKER || 'localhost:9092']
+});
+
+const producer = kafka.producer();
+
+export default async function handler(req, res) {
+  if (req.method === 'POST') {
+    try {
+      await producer.connect();
+      await producer.send({
+        topic: 'meu-topico',
+        messages: [
+          { value: JSON.stringify(req.body) }
+        ]
+      });
+      await producer.disconnect();
+      res.status(200).json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  }
+}
+```
+
+### C# (.NET)
+
+```csharp
+using Confluent.Kafka;
+
+// Producer
+var config = new ProducerConfig { BootstrapServers = "localhost:9092" };
+using var producer = new ProducerBuilder<Null, string>(config).Build();
+
+var message = new Message<Null, string>
+{
+    Value = JsonSerializer.Serialize(new { key = "valor", timestamp = DateTime.Now })
+};
+
+var result = await producer.ProduceAsync("meu-topico", message);
+Console.WriteLine($"Mensagem enviada: {result.Offset}");
+
+// Consumer
+var consumerConfig = new ConsumerConfig
+{
+    BootstrapServers = "localhost:9092",
+    GroupId = "my-group",
+    AutoOffsetReset = AutoOffsetReset.Earliest
+};
+
+using var consumer = new ConsumerBuilder<Ignore, string>(consumerConfig).Build();
+consumer.Subscribe("meu-topico");
+
+try
+{
+    while (true)
+    {
+        var result = consumer.Consume(TimeSpan.FromSeconds(1));
+        if (result != null)
+        {
+            Console.WriteLine($"Mensagem recebida: {result.Message.Value}");
+        }
+    }
+}
+catch (ConsumeException e)
+{
+    Console.WriteLine($"Erro: {e.Error.Reason}");
+}
+```
+
+### Python
+
 ```python
 from kafka import KafkaProducer, KafkaConsumer
+import json
 
-producer = KafkaProducer(bootstrap_servers=['localhost:9092'])
-consumer = KafkaConsumer('meu-topico', bootstrap_servers=['localhost:9092'])
+# Producer
+producer = KafkaProducer(
+    bootstrap_servers=['localhost:9092'],
+    value_serializer=lambda v: json.dumps(v).encode('utf-8')
+)
+
+message = {'key': 'valor', 'timestamp': 1234567890}
+producer.send('meu-topico', message)
+producer.flush()
+print('Mensagem enviada')
+
+# Consumer
+consumer = KafkaConsumer(
+    'meu-topico',
+    bootstrap_servers=['localhost:9092'],
+    group_id='my-group',
+    value_deserializer=lambda m: json.loads(m.decode('utf-8')),
+    auto_offset_reset='earliest'
+)
+
+for message in consumer:
+    print(f"Mensagem recebida: {message.value}")
 ```
 
 ## 🔍 Healthcheck

@@ -82,33 +82,270 @@ docker-compose down -v
 
 ## 📝 Exemplos de Uso
 
-### Conectar via Node.js
+### Node.js - Elasticsearch
+
 ```javascript
 const { Client } = require('@elastic/elasticsearch');
+
 const client = new Client({ node: 'http://localhost:9200' });
+
+async function main() {
+  // Criar índice
+  await client.indices.create({
+    index: 'meu-indice',
+    body: {
+      mappings: {
+        properties: {
+          campo: { type: 'text' },
+          timestamp: { type: 'date' }
+        }
+      }
+    }
+  });
+  
+  // Indexar documento
+  await client.index({
+    index: 'meu-indice',
+    body: {
+      campo: 'valor',
+      timestamp: new Date()
+    }
+  });
+  
+  // Buscar documentos
+  const { body } = await client.search({
+    index: 'meu-indice',
+    body: {
+      query: {
+        match: { campo: 'valor' }
+      }
+    }
+  });
+  
+  console.log(body.hits.hits);
+}
+
+main().catch(console.error);
 ```
 
-### Conectar via Python
+### Next.js - Elasticsearch (API Route)
+
+```javascript
+// pages/api/search.js ou app/api/search/route.js
+import { Client } from '@elastic/elasticsearch';
+
+const client = new Client({
+  node: process.env.ELASTICSEARCH_URL || 'http://localhost:9200'
+});
+
+export default async function handler(req, res) {
+  if (req.method === 'POST') {
+    try {
+      const { body } = await client.search({
+        index: 'meu-indice',
+        body: {
+          query: {
+            match: req.body.query
+          }
+        }
+      });
+      res.status(200).json(body.hits.hits);
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  }
+}
+```
+
+### C# (.NET) - Elasticsearch
+
+```csharp
+using Nest;
+
+var settings = new ConnectionSettings(new Uri("http://localhost:9200"))
+    .DefaultIndex("meu-indice");
+
+var client = new ElasticClient(settings);
+
+// Criar índice
+await client.Indices.CreateAsync("meu-indice", c => c
+    .Map(m => m
+        .Properties(p => p
+            .Text(t => t.Name("campo"))
+            .Date(d => d.Name("timestamp"))
+        )
+    )
+);
+
+// Indexar documento
+var documento = new
+{
+    campo = "valor",
+    timestamp = DateTime.Now
+};
+
+await client.IndexDocumentAsync(documento);
+
+// Buscar documentos
+var searchResponse = await client.SearchAsync<dynamic>(s => s
+    .Query(q => q
+        .Match(m => m
+            .Field("campo")
+            .Query("valor")
+        )
+    )
+);
+
+foreach (var hit in searchResponse.Hits)
+{
+    Console.WriteLine(hit.Source);
+}
+```
+
+### Python - Elasticsearch
+
 ```python
 from elasticsearch import Elasticsearch
+from datetime import datetime
+
 es = Elasticsearch(['http://localhost:9200'])
+
+# Criar índice
+es.indices.create(
+    index='meu-indice',
+    body={
+        'mappings': {
+            'properties': {
+                'campo': {'type': 'text'},
+                'timestamp': {'type': 'date'}
+            }
+        }
+    }
+)
+
+# Indexar documento
+doc = {
+    'campo': 'valor',
+    'timestamp': datetime.now()
+}
+es.index(index='meu-indice', body=doc)
+
+# Buscar documentos
+result = es.search(
+    index='meu-indice',
+    body={
+        'query': {
+            'match': {'campo': 'valor'}
+        }
+    }
+)
+
+for hit in result['hits']['hits']:
+    print(hit['_source'])
 ```
 
-### Enviar logs para Logstash (UDP)
+### Node.js - Logstash (UDP)
+
 ```javascript
 const dgram = require('dgram');
 const client = dgram.createSocket('udp4');
-const message = JSON.stringify({ level: 'info', message: 'Hello Logstash' });
-client.send(message, 5003, 'localhost');
+
+function sendLog(level, message, metadata = {}) {
+  const logEntry = JSON.stringify({
+    level,
+    message,
+    timestamp: new Date().toISOString(),
+    ...metadata
+  });
+  
+  client.send(logEntry, 5003, 'localhost', (err) => {
+    if (err) console.error('Erro ao enviar log:', err);
+  });
+}
+
+sendLog('info', 'Aplicação iniciada', { service: 'my-app' });
+sendLog('error', 'Erro ao processar requisição', { statusCode: 500 });
 ```
 
-### Enviar logs para Logstash (TCP)
+### Node.js - Logstash (TCP)
+
 ```javascript
 const net = require('net');
-const client = new net.Socket();
-client.connect(5004, 'localhost', () => {
-  client.write(JSON.stringify({ level: 'info', message: 'Hello Logstash' }));
-});
+
+function sendLogToLogstash(level, message, metadata = {}) {
+  const client = new net.Socket();
+  
+  const logEntry = JSON.stringify({
+    level,
+    message,
+    timestamp: new Date().toISOString(),
+    ...metadata
+  });
+  
+  client.connect(5004, 'localhost', () => {
+    client.write(logEntry + '\n');
+    client.end();
+  });
+  
+  client.on('error', (err) => {
+    console.error('Erro ao enviar log:', err);
+  });
+}
+
+sendLogToLogstash('info', 'Aplicação iniciada', { service: 'my-app' });
+```
+
+### C# (.NET) - Logstash
+
+```csharp
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+
+async Task SendLogToLogstash(string level, string message, object metadata = null)
+{
+    using var client = new TcpClient();
+    await client.ConnectAsync("localhost", 5004);
+    
+    var logEntry = new
+    {
+        level,
+        message,
+        timestamp = DateTime.UtcNow,
+        metadata
+    };
+    
+    var json = JsonSerializer.Serialize(logEntry);
+    var data = Encoding.UTF8.GetBytes(json + "\n");
+    
+    await client.GetStream().WriteAsync(data);
+}
+
+await SendLogToLogstash("info", "Aplicação iniciada", new { service = "my-app" });
+```
+
+### Python - Logstash
+
+```python
+import socket
+import json
+from datetime import datetime
+
+def send_log_to_logstash(level, message, metadata=None):
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        sock.connect(('localhost', 5004))
+        log_entry = {
+            'level': level,
+            'message': message,
+            'timestamp': datetime.utcnow().isoformat(),
+            **(metadata or {})
+        }
+        sock.sendall((json.dumps(log_entry) + '\n').encode())
+    finally:
+        sock.close()
+
+send_log_to_logstash('info', 'Aplicação iniciada', {'service': 'my-app'})
 ```
 
 ## 🔍 Healthcheck

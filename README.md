@@ -57,11 +57,27 @@ docker-compose down -v
 
 ## 🔗 Acessos e Credenciais
 
+### Credenciais Padrão
+
+**Serviços (Banco de Dados/Serviços):**
+- **Usuário**: `sa`
+- **Senha**: `password`
+
+**Interfaces Web (UIs/Portais):**
+- **Usuário**: `admin`
+- **Senha**: `admin`
+
+**Exceções:**
+- **MSSQL Server**: Usuário `sa` (padrão do SQL Server) com senha `Password123!` (requisitos de complexidade)
+- **Redis**: Sem autenticação (desenvolvimento)
+- **Kafka**: Sem autenticação (desenvolvimento)
+- **ELK Stack**: Sem autenticação (desenvolvimento)
+
 ### MongoDB
-- **Conexão**: `mongodb://sa:Password@localhost:27017/`
+- **Conexão**: `mongodb://sa:password@localhost:27017/`
 - **UI**: http://localhost:8081
 - **Usuário UI**: `admin` / **Senha UI**: `admin`
-- **Usuário DB**: `sa` / **Senha DB**: `Password`
+- **Usuário DB**: `sa` / **Senha DB**: `password`
 
 ### Redis
 - **Conexão**: `redis://localhost:6379`
@@ -69,25 +85,28 @@ docker-compose down -v
 - **Senha**: Não configurada (desenvolvimento)
 
 ### RabbitMQ
-- **Conexão AMQP**: `amqp://admin:admin@localhost:5672/`
+- **Conexão AMQP**: `amqp://sa:password@localhost:5672/`
 - **UI**: http://localhost:15672
-- **Usuário**: `admin` / **Senha**: `admin`
+- **Usuário**: `sa` / **Senha**: `password`
 
 ### Kafka
 - **Bootstrap Servers**: `localhost:9092`
 - **UI**: http://localhost:8080
 - **Modo**: KRaft (sem Zookeeper)
+- **Autenticação**: Não configurada (desenvolvimento)
 
 ### MSSQL Server
-- **Conexão**: `Server=localhost,1433;Database=master;User Id=sa;Password=Password!;`
+- **Conexão**: `Server=localhost,1433;Database=master;User Id=sa;Password=Password123!;`
 - **UI**: http://localhost:8082
-- **Usuário**: `sa` / **Senha**: `Password!`
+- **Usuário**: `sa` / **Senha**: `Password123!`
+- **Nota**: Adminer usa as mesmas credenciais do SQL Server
 
 ### ELK Stack
 - **Elasticsearch**: http://localhost:9200
 - **Kibana**: http://localhost:5601
 - **Logstash UDP**: `localhost:5003`
 - **Logstash TCP**: `localhost:5004`
+- **Autenticação**: Desabilitada (desenvolvimento)
 
 ## 📁 Estrutura do Projeto
 

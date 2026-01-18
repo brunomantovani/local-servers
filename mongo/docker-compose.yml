@@ -9,11 +9,11 @@ services:
       - 27017:27017
     environment:
       MONGO_INITDB_ROOT_USERNAME: sa
-      MONGO_INITDB_ROOT_PASSWORD: Password
+      MONGO_INITDB_ROOT_PASSWORD: password
     volumes:
       - mongo_data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "mongosh", "-u", "sa", "-p", "password", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -29,9 +29,9 @@ services:
     ports:
       - 8081:8081
     environment:
-      ME_CONFIG_MONGODB_URL: mongodb://sa:Password@mongo:27017/
+      ME_CONFIG_MONGODB_URL: mongodb://sa:password@mongo:27017/
       ME_CONFIG_MONGODB_ADMINUSERNAME: sa
-      ME_CONFIG_MONGODB_ADMINPASSWORD: Password
+      ME_CONFIG_MONGODB_ADMINPASSWORD: password
       ME_CONFIG_MONGODB_ENABLE_ADMIN: "true"
       ME_CONFIG_BASICAUTH_USERNAME: admin
       ME_CONFIG_BASICAUTH_PASSWORD: admin
