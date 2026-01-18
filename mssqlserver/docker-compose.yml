@@ -1,16 +1,36 @@
-version: "3.1"
-
 services:
 
   mssqlserver:
-    image: mcr.microsoft.com/mssql/server
+    image: mcr.microsoft.com/mssql/server:2022-latest
     hostname: mssqlserver
     container_name: mssqlserver
-    # restart: always
-    # volumes:
-    #   - ./databases:/var/opt/mssql
+    restart: unless-stopped
     ports:
       - 1433:1433
     environment:
-      ACCEPT_EULA: "y"
+      ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "Password!"
+      MSSQL_PID: "Developer"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'Password!' -Q 'SELECT 1' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  adminer:
+    image: adminer:latest
+    hostname: adminer
+    container_name: adminer
+    restart: unless-stopped
+    depends_on:
+      mssqlserver:
+        condition: service_healthy
+    ports:
+      - 8082:8080
+    environment:
+      ADMINER_DEFAULT_SERVER: mssqlserver
+
+volumes:
+  mssql_data:

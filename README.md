@@ -1,27 +1,131 @@
-# README #
+# Local Servers
 
-## Para que serve este repositório? ##
+Repositório com configurações Docker Compose para serviços de desenvolvimento local, permitindo subir ferramentas sem necessidade de instalação na máquina.
 
-Para trazer um ambiente de desenvolvimento mais próximo dos servidores, onde é possível subir algumas ferramentas sem ter a necessidade de instalar na máquina.
+## 📋 Serviços Disponíveis
 
-* * *
+| Serviço | Porta Principal | UI | Porta UI | Descrição |
+|---------|----------------|-----|--------|-----------|
+| **MongoDB** | 27017 | Mongo Express | 8081 | Banco de dados NoSQL |
+| **Redis** | 6379 | RedisInsight | 8001 | Cache e armazenamento em memória |
+| **RabbitMQ** | 5672 | Management UI | 15672 | Message broker |
+| **Kafka** | 9092 | Kafka UI | 8080 | Plataforma de streaming de eventos |
+| **MSSQL Server** | 1433 | Adminer | 8082 | Banco de dados relacional |
+| **ELK Stack** | 9200 | Kibana | 5601 | Elasticsearch, Logstash e Kibana |
 
-## Pré-requisitos? ##
+## 🚀 Pré-requisitos
 
-* [Docker](https://docs.docker.com/docker-for-windows/install/)
+- [Docker](https://docs.docker.com/get-docker/)
+- [Docker Compose](https://docs.docker.com/compose/install/)
 
-* * *
+## 📦 Como Usar
 
-## Como eu subo a(s) stack(s)? ##
+### Subir um serviço específico
 
-Abra seu terminal favorito, navegue até o diretório da stack que deseja subir e rode o comando: `docker-compose up -d`.
+Navegue até o diretório do serviço desejado e execute:
 
-Este comando irá subir a stack correspondente e irá abrir as portas necessárias em sua máquina.
+```bash
+cd <serviço>
+docker-compose up -d
+```
 
-Agora rode o comando `docker container ls` para listar todos os containers que estão ativos. Nessa lista, é possível verificar quais portas foram abertas.
+Exemplo:
+```bash
+cd mongo
+docker-compose up -d
+```
 
-* * *
+### Verificar containers ativos
 
+```bash
+docker container ls
+```
 
-![](https://thinkwhere.com/wp-content/uploads/2016/07/suhpcq.jpg)
+### Parar um serviço
 
+```bash
+cd <serviço>
+docker-compose down
+```
+
+### Parar e remover volumes (⚠️ apaga dados)
+
+```bash
+cd <serviço>
+docker-compose down -v
+```
+
+## 🔗 Acessos e Credenciais
+
+### MongoDB
+- **Conexão**: `mongodb://sa:Password@localhost:27017/`
+- **UI**: http://localhost:8081
+- **Usuário UI**: `admin` / **Senha UI**: `admin`
+- **Usuário DB**: `sa` / **Senha DB**: `Password`
+
+### Redis
+- **Conexão**: `redis://localhost:6379`
+- **UI**: http://localhost:8001
+- **Senha**: Não configurada (desenvolvimento)
+
+### RabbitMQ
+- **Conexão AMQP**: `amqp://admin:admin@localhost:5672/`
+- **UI**: http://localhost:15672
+- **Usuário**: `admin` / **Senha**: `admin`
+
+### Kafka
+- **Bootstrap Servers**: `localhost:9092`
+- **UI**: http://localhost:8080
+- **Modo**: KRaft (sem Zookeeper)
+
+### MSSQL Server
+- **Conexão**: `Server=localhost,1433;Database=master;User Id=sa;Password=Password!;`
+- **UI**: http://localhost:8082
+- **Usuário**: `sa` / **Senha**: `Password!`
+
+### ELK Stack
+- **Elasticsearch**: http://localhost:9200
+- **Kibana**: http://localhost:5601
+- **Logstash UDP**: `localhost:5003`
+- **Logstash TCP**: `localhost:5004`
+
+## 📁 Estrutura do Projeto
+
+```
+local-servers/
+├── elk/              # Elasticsearch, Logstash, Kibana
+├── kafka/            # Apache Kafka + Kafka UI
+├── mongo/            # MongoDB + Mongo Express
+├── mssqlserver/      # MSSQL Server + Adminer
+├── rabbitmq/         # RabbitMQ + Management UI
+├── redis/            # Redis + RedisInsight
+└── README.md         # Este arquivo
+```
+
+Cada diretório contém:
+- `docker-compose.yml` - Configuração do serviço
+- `README.md` - Documentação específica do serviço
+
+## 🔧 Características
+
+- ✅ **Persistência de dados** - Volumes Docker para manter dados entre reinicializações
+- ✅ **Healthchecks** - Verificação automática de saúde dos serviços
+- ✅ **UIs incluídas** - Interface visual para cada serviço quando disponível
+- ✅ **Configurações atualizadas** - Versões recentes e melhores práticas
+- ✅ **Modo desenvolvimento** - Configurado para uso local sem segurança avançada
+
+## ⚠️ Avisos
+
+- **Credenciais padrão**: As senhas são simples e destinadas apenas para desenvolvimento local
+- **Produção**: Não use essas configurações em produção sem ajustes de segurança
+- **Portas**: Certifique-se de que as portas não estejam em uso por outros serviços
+
+## 📚 Documentação Individual
+
+Cada serviço possui sua própria documentação detalhada:
+- [ELK Stack](./elk/README.md)
+- [Kafka](./kafka/README.md)
+- [MongoDB](./mongo/README.md)
+- [MSSQL Server](./mssqlserver/README.md)
+- [RabbitMQ](./rabbitmq/README.md)
+- [Redis](./redis/README.md)
